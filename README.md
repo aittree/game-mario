@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/images/logo.png" width="120" alt="Tetris Logo" />
+</p>
+
 <h1 align="center">超级树里奥</h1>
 
 <p align="center">
