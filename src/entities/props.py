@@ -36,9 +36,9 @@ class Checkpoint(Entity):
     kind = "checkpoint"
 
     def __init__(self, col: int, row: int):
-        # 3 格高即可看清，太高会压过角色和前景（原 4 格观感突兀）
-        x, y = place_at(col, row, 24, 3 * TILE)
-        super().__init__(x, y, 24, 3 * TILE)
+        # 2 格高足够醒目；再高会压过角色与前景，观感突兀
+        x, y = place_at(col, row, 24, 2 * TILE)
+        super().__init__(x, y, 24, 2 * TILE)
         self.raised = False
 
     def touch(self) -> bool:

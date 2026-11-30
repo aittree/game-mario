@@ -24,6 +24,7 @@ from src.config import (
     MAX_SUBSTEPS,
     PHYSICS_DT,
 )
+from src.entities.base import PowerState
 from src.game import LevelError, LevelSession, SessionState
 from src.keymap import Keymap
 from src.levels import LevelInfo, load_level_data, load_level_index
@@ -271,8 +272,10 @@ class GameApp:
         if self.result_snap is None:
             return
         if self.level_index + 1 < len(self.levels):
-            self._request_start(self.level_index + 1,
-                                self.result_snap.lives, self.result_snap.score)
+            # 进入下一关时保留角色的变身状态（火焰/变大）
+            self._request_start(self.level_index + 1, self.result_snap.lives,
+                                self.result_snap.score,
+                                self.result_snap.player_power)
 
     def _retry(self) -> None:
         """结算页重玩：通关后保留生命与已得分数，失败后从头开始。"""
@@ -334,7 +337,8 @@ class GameApp:
 
     # —— 关卡流程 ——
 
-    def _start_level(self, index: int, lives: int, score: int) -> None:
+    def _start_level(self, index: int, lives: int, score: int,
+                     power: PowerState | None = None) -> None:
         if not (0 <= index < len(self.levels)):
             return
         info = self.levels[index]
@@ -342,7 +346,7 @@ class GameApp:
             return
         try:
             session = LevelSession.from_dict(load_level_data(info), self.profile,
-                                             lives=lives, score=score)
+                                             lives=lives, score=score, power=power)
         except (OSError, ValueError, LevelError):
             self.levels[index] = LevelInfo(info.path, info.id, "暂不可用",
                                            info.theme, info.cols, False)
@@ -368,12 +372,13 @@ class GameApp:
 
     _FADE_SPEED = 900                              # alpha/秒，约 0.28s 到全黑
 
-    def _request_start(self, index: int, lives: int, score: int) -> None:
+    def _request_start(self, index: int, lives: int, score: int,
+                       power: PowerState | None = None) -> None:
         """请求切入关卡：先淡出到黑，再切换，最后淡入。"""
         if self._fade_phase is not None:
             return
-        self._fade_pending = lambda idx=index, lv=lives, sc=score: \
-            self._start_level(idx, lv, sc)
+        self._fade_pending = lambda idx=index, lv=lives, sc=score, pw=power: \
+            self._start_level(idx, lv, sc, pw)
         self._fade_alpha = 0
         self._fade_phase = "out"
 

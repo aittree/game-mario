@@ -30,7 +30,7 @@ def make_tiles(ground: bool = True, coins: tuple[tuple[int, int], ...] = ()) -> 
 
 
 def make_session(tiles=None, spawn=(2, 16), entities=None, items=None,
-                 profile=None, lives=3) -> LevelSession:
+                 profile=None, lives=3, power=None) -> LevelSession:
     tiles = tiles if tiles is not None else make_tiles()
     data = {
         "id": "test", "name": "测试", "theme": "grass",
@@ -38,7 +38,7 @@ def make_session(tiles=None, spawn=(2, 16), entities=None, items=None,
         "time": 300, "spawn": list(spawn), "tiles": tiles,
         "entities": entities or [], "items": items or {},
     }
-    return LevelSession.from_dict(data, profile or Profile(), lives)
+    return LevelSession.from_dict(data, profile or Profile(), lives, 0, power)
 
 
 def step(session: LevelSession, intent: InputIntent, n: int = 1) -> None:
@@ -431,6 +431,23 @@ def test_flag_score_rewards_higher_grab():
     assert flag_score(goal) == 800
     goal.grab_y = goal.body.y
     assert flag_score(goal) == 5000
+
+
+def test_power_state_carries_into_new_session_and_resets_on_death():
+    """过关进入下一关保留变身状态，死亡重生则回到小体型。"""
+    session = make_session(power=PowerState.FIRE)
+    assert session.player.power is PowerState.FIRE
+    assert session.player.is_big
+
+    session.player.kill()
+    session.step(InputIntent(), DT)
+    assert session.state is SessionState.DYING
+    for _ in range(300):
+        session.step(InputIntent(), DT)
+        if session.state is SessionState.RUNNING:
+            break
+    assert session.state is SessionState.RUNNING
+    assert session.player.power is PowerState.SMALL
 
 
 def test_moving_platform_is_standable_and_carries_player():

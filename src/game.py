@@ -153,7 +153,7 @@ def flag_score(goal: Goal) -> int:
 
 class LevelSession:
     def __init__(self, level_path: str, profile, lives: int = LIVES_START,
-                 score: int = 0):
+                 score: int = 0, power: PowerState | None = None):
         self.level_path = level_path
         self.profile = profile
         self.lives = lives
@@ -175,7 +175,7 @@ class LevelSession:
         self.fireballs: list[Fireball] = []
         self.knocked: list[_Knocked] = []
         self.shell_chain = 0
-        self._build_world()
+        self._build_world(power)
 
     def _load_raw(self) -> dict:
         try:
@@ -186,7 +186,7 @@ class LevelSession:
 
     @classmethod
     def from_dict(cls, data: dict, profile, lives: int = LIVES_START,
-                  score: int = 0) -> "LevelSession":
+                  score: int = 0, power: PowerState | None = None) -> "LevelSession":
         """测试与主循环共用的构造入口。"""
         self = cls.__new__(cls)
         self.level_path = None
@@ -210,10 +210,10 @@ class LevelSession:
         self.fireballs = []
         self.knocked = []
         self.shell_chain = 0
-        self._build_world()
+        self._build_world(power)
         return self
 
-    def _build_world(self) -> None:
+    def _build_world(self, power: PowerState | None = None) -> None:
         self.tilemap = TileMap.from_dict(self.raw)
         self.time_units = int(self.raw.get("time", TIME_START))
         self.time_acc = 0.0
@@ -222,7 +222,7 @@ class LevelSession:
             spawn = self.checkpoint
         else:
             spawn = (self.spawn_col, self.spawn_row)
-        self.player = Player(*spawn)
+        self.player = Player(*spawn, power or PowerState.SMALL)
         self.player.invincible_ms = RESPAWN_INVINCIBLE_MS if self.checkpoint else 0
         self.enemies, self.items, self.props = [], [], []
         for spec in self.raw.get("entities", []):
