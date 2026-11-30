@@ -243,110 +243,158 @@ def level_2() -> dict:
 
 
 def level_3() -> dict:
+    """1-3 浮云回廊：参考 SMB 1-3 的「断桥 + 跃出水面」结构 ——
+    断桥天桥与坑交替、成群飞行敌人、移动平台接力，最后回到地面爬梯抓旗。"""
     b = Builder(180, "sky", 320, 303)
-    for c, w in ((26, 5), (50, 5), (74, 5), (98, 5), (122, 5), (146, 5), (164, 4)):
+
+    # 坑：断桥缺口正下方都是深坑
+    for c, w in ((25, 3), (34, 3), (43, 4), (93, 5), (102, 5), (111, 5)):
         b.pit(c, w)
-    for c, row, w in ((26, 12, 3), (50, 12, 3), (74, 12, 3), (98, 12, 3),
-                      (122, 12, 3), (146, 12, 3), (164, 12, 3)):
-        b.platform(c, row, w)
-    for c, row, w in ((36, 10, 4), (60, 10, 4), (84, 10, 4), (108, 10, 4),
-                      (132, 10, 4), (156, 10, 3)):
-        b.platform(c, row, w)
 
-    b.row_blocks(18, 12, "B?B")
-    b.question(19, 12, "mushroom")
-    b.row_blocks(42, 12, "?B?")
-    b.question(42, 12, "coin")
-    b.question(44, 12, "flower")
-    b.row_blocks(66, 12, "B?B")
-    b.question(67, 12, "mushroom")
-    b.row_blocks(90, 12, "?B?")
-    b.question(90, 12, "coin")
-    b.question(92, 12, "flower")
-    b.row_blocks(114, 12, "B?B")
-    b.question(115, 12, "mushroom")
-    b.row_blocks(138, 12, "?B?")
-    b.question(138, 12, "coin")
-    b.question(140, 12, "flower")
-    b.row_blocks(162, 12, "B?B")
-    b.question(163, 12, "mushroom")
+    # A 起跑：平地试跳，第一只飞行敌人
+    b.coins(6, 13, 3)
+    b.question(16, 12, "mushroom")
 
-    for c, w in ((26, 5), (50, 5), (74, 5), (98, 5), (122, 5), (146, 5), (164, 4)):
-        b.coin_arc(c, 9, w)
-    b.coins(36, 8, 4)
-    b.coins(60, 8, 4)
-    b.coins(84, 8, 4)
-    b.coins(108, 8, 4)
-    b.coins(132, 8, 4)
-    b.coins(156, 8, 3)
+    # B 断桥：三段 row 13 单向桥，缺口正对深坑
+    for c, w in ((18, 7), (28, 6), (37, 6)):
+        b.platform(c, 13, w)
+    for c, w in ((25, 3), (34, 3), (43, 4)):
+        b.coin_arc(c, 12, w)
 
-    for c in (16, 40, 88, 136):
-        b.enemy("patrol_shroom", c)
-    for c in (32, 64, 112):
-        b.enemy("shellbug", c)
-    for c, row in ((20, 9), (44, 8), (68, 9), (82, 10), (96, 8), (110, 9), (134, 10), (152, 9),
-                   (158, 8), (168, 10)):
-        b.enemy("flitter", c, row, amp=70, period=2.2)
-    b.enemy("moving_platform", 27, 11, path=[[27, 11], [32, 11]], speed=60)
-    b.enemy("moving_platform", 75, 10, path=[[75, 10], [80, 10]], speed=65)
-    b.enemy("moving_platform", 123, 9, path=[[123, 9], [128, 9]], speed=65)
-    b.checkpoint(90)
+    # C 登高：13 → 11 → 9 三级云台
+    b.platform(47, 13, 3)
+    b.platform(52, 11, 3)
+    b.platform(57, 9, 4)
+
+    # D 高空天桥：断口更密，脚下是云海
+    for c, w in ((62, 7), (72, 8), (83, 6)):
+        b.platform(c, 9, w)
+    for c, w in ((63, 5), (73, 5), (84, 4)):
+        b.coins(c, 7, w)
+    b.question(90, 12, "flower")          # 落地后的奖励
+
+    # E 移动平台接力：坑宽 5，速度递增
+    b.enemy("moving_platform", 92, 13, path=[[92, 13], [98, 13]], speed=60)
+    b.enemy("moving_platform", 101, 13, path=[[101, 13], [107, 13]], speed=70)
+    b.enemy("moving_platform", 110, 13, path=[[110, 13], [116, 13]], speed=80)
+    for c in (93, 102, 111):
+        b.coin_arc(c, 12, 5)
+
+    # F 中继点与后半段金币
+    b.checkpoint(120)
+    b.coins(132, 13, 4)
+
+    # G 终点：金字塔 + 助跑阶梯（顶端起跳够得到旗杆最高点）
+    for c, top in ((158, 15), (159, 14), (160, 13), (161, 12)):
+        for r in range(top, 16):
+            b.put(c, r, "B")
+    b.coins(161, 11, 1)
+    for c, top in ((169, 15), (170, 14), (171, 13), (172, 12)):
+        for r in range(top, 16):
+            b.put(c, r, "B")
+
+    b.enemy("patrol_shroom", 12)
+    b.enemy("patrol_shroom", 20)
+    b.enemy("shellbug", 30)
+    b.enemy("shellbug", 40)
+    b.enemy("patrol_shroom", 50)
+    b.enemy("shellbug", 88)
+    b.enemy("patrol_shroom", 99)
+    b.enemy("shellbug", 108)
+    b.enemy("patrol_shroom", 124)
+    b.enemy("shellbug", 138)
+    b.enemy("shellbug", 146)
+    b.enemy("patrol_shroom", 156)
+
+    for c, row, amp, period in (
+            (14, 9, 55, 2.4), (27, 10, 60, 2.2), (38, 9, 60, 2.4),
+            (65, 7, 65, 2.0), (75, 7, 65, 2.2),
+            (100, 9, 70, 2.0), (113, 10, 65, 2.4), (150, 9, 60, 2.2)):
+        b.enemy("flitter", c, row, amp=amp, period=period)
+
     b.goal(174)
     return b.build("1-3", "浮云回廊")
 
 
 def level_4() -> dict:
+    """1-4 熔火城塞：世界一的收尾 —— 尖刺走廊、管道食人花、坑上平台，
+    最后用金字塔与助跑阶梯收束（抓旗杆顶端仍是最高分档）。"""
     b = Builder(190, "castle", 340, 404)
-    for c, w in ((24, 5), (50, 5), (76, 5), (102, 5), (128, 5), (154, 5), (176, 4)):
+
+    for c, w in ((70, 5), (84, 4)):
         b.pit(c, w)
-    for c, h in ((32, 3), (58, 3), (84, 3), (110, 3), (136, 3), (162, 2)):
+    for c, h in ((20, 2), (30, 3), (48, 3), (56, 2), (64, 3)):
         b.pipe(c, h)
 
-    b.row_blocks(12, 12, "?BB?")
-    b.question(12, 12, "mushroom")
-    b.question(15, 12, "coin")
-    b.row_blocks(40, 12, "B?B")
-    b.question(41, 12, "flower")
-    b.row_blocks(68, 11, "?B?")
-    b.question(68, 11, "coin")
-    b.question(70, 11, "mushroom")
-    b.row_blocks(92, 12, "B?B")
-    b.question(93, 12, "flower")
-    b.row_blocks(118, 11, "?B?")
-    b.question(118, 11, "mushroom")
-    b.question(120, 11, "coin")
-    b.row_blocks(144, 12, "B?B")
-    b.question(145, 12, "flower")
-    b.row_blocks(170, 12, "?BB?")
-    b.question(170, 12, "mushroom")
-    b.question(173, 12, "coin")
+    # A 入口：先给一口安全空间，再用 2 格尖刺教学
+    b.coins(6, 13, 3)
+    b.question(8, 12, "mushroom")
+    b.spikes(16, 2)
 
-    for c, w in ((24, 5), (50, 5), (76, 5), (102, 5), (128, 5), (154, 5), (176, 4)):
-        b.coin_arc(c, 10, w)
-    b.coins(12, 9, 4)
-    b.coins(40, 9, 3)
-    b.coins(68, 9, 3)
-    b.coins(92, 9, 3)
-    b.coins(118, 9, 3)
-    b.coins(144, 9, 3)
-    b.coins(170, 9, 4)
+    # B 尖刺走廊：尖刺与砖块交替，逼玩家起跳
+    b.spikes(26, 3)
+    b.spikes(34, 2)
+    b.row_blocks(36, 12, "B?B")          # 尖刺后的落脚砖
+    b.question(37, 12, "coin")
+    b.spikes(44, 2)
 
-    for c, w in ((18, 2), (36, 3), (44, 2), (62, 3), (70, 2), (88, 3), (96, 2),
-                 (114, 3), (122, 2), (140, 3), (148, 2), (166, 3), (172, 2)):
-        b.spikes(c, w)
+    # C 管道食人花段
+    b.enemy("pipe_bloom", 30, 12)
+    b.enemy("pipe_bloom", 48, 12)
+    b.enemy("pipe_bloom", 64, 12)
 
-    for c in (20, 38, 56, 72, 92, 108, 124, 150):
-        b.enemy("shellbug", c)
-    for c in (16, 42, 68, 100, 144):
-        b.enemy("patrol_shroom", c)
-    for c, row in ((28, 9), (80, 8), (132, 9)):
-        b.enemy("flitter", c, row, amp=75, period=1.9)
-    for c in (32, 58, 84, 110, 136):
-        b.enemy("pipe_bloom", c, 12)
-    b.enemy("pipe_bloom", 162, 13)
-    b.enemy("moving_platform", 50, 10, path=[[50, 10], [55, 10]], speed=65)
-    b.enemy("moving_platform", 128, 9, path=[[128, 9], [133, 9]], speed=70)
-    b.checkpoint(96)
+    # D 深坑 + 移动平台
+    b.enemy("moving_platform", 69, 13, path=[[69, 13], [75, 13]], speed=60)
+    b.coin_arc(70, 12, 5)
+    b.enemy("moving_platform", 83, 13, path=[[83, 13], [88, 13]], speed=70)
+    b.coin_arc(84, 12, 4)
+
+    # E 中继点，之后进入高空窄路
+    b.checkpoint(92)
+    b.spikes(98, 3)
+
+    # F 高空窄路：平台下方就是尖刺，失足会掉血
+    b.platform(106, 13, 4)
+    b.coins(107, 11, 2)
+    b.spikes(106, 2)
+    b.platform(114, 11, 4)
+    b.coins(115, 9, 2)
+    b.spikes(118, 2)
+
+    # G 终局冲刺
+    b.spikes(140, 2)
+    b.question(134, 12, "flower")
+    b.spikes(150, 2)
+    b.coins(174, 13, 4)
+
+    # H 金字塔 + 助跑阶梯
+    for c, top in ((156, 15), (157, 14), (158, 13), (159, 12)):
+        for r in range(top, 16):
+            b.put(c, r, "B")
+    b.coins(159, 11, 1)
+    for c, top in ((178, 15), (179, 14), (180, 13), (181, 12)):
+        for r in range(top, 16):
+            b.put(c, r, "B")
+
+    b.enemy("patrol_shroom", 12)
+    b.enemy("shellbug", 24)
+    b.enemy("flitter", 32, 9, amp=60, period=2.2)
+    b.enemy("patrol_shroom", 38)
+    b.enemy("shellbug", 42)
+    b.enemy("patrol_shroom", 52)
+    b.enemy("shellbug", 62)
+    b.enemy("flitter", 66, 8, amp=65, period=2.0)
+    b.enemy("patrol_shroom", 78)
+    b.enemy("patrol_shroom", 90)
+    b.enemy("flitter", 100, 9, amp=70, period=2.2)
+    b.enemy("patrol_shroom", 104)
+    b.enemy("shellbug", 110)
+    b.enemy("flitter", 130, 8, amp=70, period=2.0)
+    b.enemy("patrol_shroom", 136)
+    b.enemy("shellbug", 144)
+    b.enemy("patrol_shroom", 148)
+    b.enemy("flitter", 152, 9, amp=60, period=2.2)
+    b.enemy("shellbug", 164)
     b.goal(184)
     return b.build("1-4", "熔火城塞")
 
