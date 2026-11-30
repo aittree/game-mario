@@ -88,6 +88,20 @@ class Player(Entity):
         self.body.x = cx - w / 2
         self.body.y = bottom - h
 
+    def ride_platform(self, top_y: float) -> None:
+        """站上移动平台：脚底贴住平台顶面并恢复在地状态，下一步即可起跳。
+
+        移动平台不是地形，`move_and_collide` 不认它；由会话在平台更新后调用本方法
+        补上支撑，顺带把这一帧的空中动画改回站立/奔跑，避免踩着平台却播下落帧。
+        """
+        self.body.y = top_y - self.body.h
+        self.body.vy = 0.0
+        self.on_ground = True
+        self.coyote_ms = COYOTE_MS
+        self.stomp_chain = 0
+        if self.anim_state in (AnimState.JUMP, AnimState.FALL):
+            self.anim_state = AnimState.RUN if abs(self.body.vx) > 20 else AnimState.IDLE
+
     # —— 每步推进 ——
 
     def update(self, dt: float, intent: InputIntent, world: WorldView,

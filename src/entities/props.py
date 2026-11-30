@@ -36,8 +36,9 @@ class Checkpoint(Entity):
     kind = "checkpoint"
 
     def __init__(self, col: int, row: int):
-        x, y = place_at(col, row, 24, 4 * TILE)
-        super().__init__(x, y, 24, 4 * TILE)
+        # 3 格高即可看清，太高会压过角色和前景（原 4 格观感突兀）
+        x, y = place_at(col, row, 24, 3 * TILE)
+        super().__init__(x, y, 24, 3 * TILE)
         self.raised = False
 
     def touch(self) -> bool:
@@ -55,6 +56,7 @@ class Goal(Entity):
         x, y = place_at(col, row, 16, 9 * TILE)
         super().__init__(x, y, 16, 9 * TILE)
         self.touched = False     # 玩家是否已碰到旗杆
+        self.grab_y = 0.0        # 首次触碰时玩家的脚底 y，用于结算高度分
         self.flag_y = 0.0        # 旗帜高度偏移，通关动画用
 
     def touch(self) -> bool:

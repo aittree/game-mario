@@ -139,6 +139,18 @@ def spawn_entity(spec: dict):
     return None            # 未知类型：忽略，不阻断加载
 
 
+FLAG_SCORE_BANDS = ((0.70, 5000), (0.50, 800), (0.32, 400), (0.15, 200))
+
+
+def flag_score(goal: Goal) -> int:
+    """按触碰旗杆的高度结算：越高分越多（沿用 SMB1 的 100/200/400/800/5000 分档）。"""
+    ratio = (goal.body.bottom - goal.grab_y) / goal.body.h
+    for limit, score in FLAG_SCORE_BANDS:
+        if ratio >= limit:
+            return score
+    return 100
+
+
 class LevelSession:
     def __init__(self, level_path: str, profile, lives: int = LIVES_START,
                  score: int = 0):
@@ -389,8 +401,8 @@ class LevelSession:
                 col = int((p.body.x + p.body.w / 2) // TILE)
                 self.checkpoint = (col, int(p.body.bottom // TILE) - 1)
                 self.events.append(GameEvent("checkpoint"))
-            if isinstance(p, Goal) and overlap(player.body, p.body):
-                p.touch()   # 终点由 step 末尾统一触发，避免这里重复结算
+            if isinstance(p, Goal) and overlap(player.body, p.body) and p.touch():
+                p.grab_y = player.body.bottom    # 记下首次触碰高度，越高分越多
 
     def _knock_enemy(self, enemy, direction: int) -> None:
         """把敌人替换为「翻倒弹起掉落」的表现实体，并标记死亡（SMB1 的击飞表现）。"""
@@ -420,16 +432,20 @@ class LevelSession:
             self.death_ms = 0.0
 
     def _update_props(self, dt: float, world: WorldView) -> None:
+        body = self.player.body
         for p in self.props:
             if not isinstance(p, MovingPlatform):
                 continue
             p.update(dt, world)
-            # 玩家站在平台顶面上时随平台横移（垂直位移交给地形解算处理）
-            if (self.player.on_ground
-                    and abs(self.player.body.bottom - p.body.y) <= 4
-                    and self.player.body.x + self.player.body.w > p.body.x
-                    and self.player.body.x < p.body.x + p.body.w):
-                self.player.body.x += p.dx
+            if not (body.x + body.w > p.body.x and body.x < p.body.x + p.body.w):
+                continue
+            # 单向平台：只有下落中脚底进入顶面附近的这一小段才吸附，可从下方穿过。
+            # 一个物理步最多下落 MAX_FALL*dt≈6.5 px，10 px 容差足够兜住。
+            if (self.player.body.vy < 0 or body.bottom < p.body.y
+                    or body.bottom > p.body.y + 10):
+                continue
+            self.player.ride_platform(p.body.y)
+            body.x += p.dx                     # 站在平台上时随平台横移
 
     # —— 死亡、重生、通关 ——
 
@@ -456,6 +472,8 @@ class LevelSession:
         self.player.body.vx = 0
         self.player.body.vy = 0
         bonus = SCORE_CLEAR_FIXED + time_to_score(self.time_units)
+        if self.goal is not None:
+            bonus += flag_score(self.goal)      # 抓旗位置越高，结算分越多
         self.score += bonus
         self.clear_bonus = bonus
         self.events.append(GameEvent("clear", {"bonus": bonus, "time": self.time_units,

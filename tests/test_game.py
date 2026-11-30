@@ -9,7 +9,8 @@ from src.config import CANVAS_H, PHYSICS_DT, RESPAWN_INVINCIBLE_MS, SCORE_FIREKI
 from src.entities.base import InputIntent, PowerState
 from src.entities.enemies import Shellbug
 from src.entities.items import Mushroom
-from src.game import LevelSession, SessionState
+from src.entities.props import Goal
+from src.game import LevelSession, SessionState, flag_score
 from src.storage import Profile
 
 ROWS, COLS = 18, 20
@@ -54,6 +55,14 @@ def place_above(player, target) -> None:
     player.body.x = target.body.x
     player.body.y = target.body.y + 6 - player.body.h
     player.body.vy = 200.0
+    player.on_ground = False
+
+
+def drop_above(player, target, height: float = 80.0) -> None:
+    """把玩家放到目标正上方并给一个下落速度，模拟从空中落到平台上。"""
+    player.body.x = target.body.x + 30
+    player.body.y = target.body.y - height
+    player.body.vy = 120.0
     player.on_ground = False
 
 
@@ -405,5 +414,45 @@ def test_goal_triggers_clear_bonus():
     session.step(InputIntent(), DT)
     assert session.state is SessionState.CLEARED
     bonus = session.clear_bonus or 0
-    assert bonus == 1000 + 10 * 300
+    assert bonus == 1000 + 10 * 300 + 100     # 贴着地面抓杆 = 最低档 100
     assert session.score >= bonus
+
+
+def test_flag_score_rewards_higher_grab():
+    """抓杆位置越高，结算分越高（100/200/400/800/5000 分档）。"""
+    goal = Goal(10, 16)
+    bottom = goal.body.bottom
+
+    goal.grab_y = bottom
+    assert flag_score(goal) == 100
+    goal.grab_y = bottom - goal.body.h * 0.4
+    assert flag_score(goal) == 400
+    goal.grab_y = bottom - goal.body.h * 0.6
+    assert flag_score(goal) == 800
+    goal.grab_y = goal.body.y
+    assert flag_score(goal) == 5000
+
+
+def test_moving_platform_is_standable_and_carries_player():
+    """移动平台是单向平台：可落地、可起跳，并随平台横移。"""
+    session = make_session(entities=[
+        {"type": "moving_platform", "col": 6, "row": 14,
+         "path": [[6, 14], [8, 14]], "speed": 60},
+    ])
+    platform = session.props[0]
+    player = session.player
+    drop_above(player, platform)
+
+    step(session, InputIntent(), 40)
+    assert player.on_ground
+    assert player.body.bottom == pytest.approx(platform.body.y)
+
+    x_before = player.body.x
+    step(session, InputIntent(), 30)
+    assert player.body.bottom == pytest.approx(platform.body.y)
+    assert player.body.x > x_before                       # 被平台带着走
+
+    step(session, InputIntent(jump_pressed=True, jump_held=True), 1)
+    assert player.body.vy < 0                             # 站得稳才能起跳
+    step(session, InputIntent(jump_held=True), 10)
+    assert player.body.bottom < platform.body.y           # 可跳离平台

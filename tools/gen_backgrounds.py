@@ -56,15 +56,21 @@ def cloud(d: ImageDraw.ImageDraw, x: float, y: float, w: float, h: float,
 def periodic_range(d: ImageDraw.ImageDraw, base_y: float, height: float,
                    color: tuple[int, int, int, int], freq: float, phase: float,
                    step: int = 1) -> None:
-    """周期正弦山丘；逐逻辑像素取点，放大后自然形成 4px 台阶。"""
+    """周期正弦山丘；逐逻辑像素取点，放大后自然形成 4px 台阶。
+
+    水平平铺必须无缝：频率取整保证波形在 BW 处与 0 处真正同相，
+    同一条点列再用 ±BW 平移复制，左右边缘的轮廓才能首尾相接。
+    """
+    cycles = max(1, round(freq))
+    points: list[tuple[int, int]] = []
+    for x in range(0, BW, step):
+        wave = 0.5 + 0.5 * math.sin(2 * math.pi * cycles * x / BW + phase)
+        yy = base_y - height * (0.35 + 0.65 * wave)
+        points.append((x, int(yy)))
     for dx in (-BW, 0, BW):
-        points: list[tuple[int, int]] = []
-        for x in range(0, BW + step, step):
-            wave = 0.5 + 0.5 * math.sin(2 * math.pi * freq * x / BW + phase)
-            yy = base_y - height * (0.35 + 0.65 * wave)
-            points.append((x + dx, int(yy)))
-        points += [(BW + dx, BH), (dx, BH)]
-        d.polygon(points, fill=color)
+        shifted = [(x + dx, y) for x, y in points]
+        shifted += [(BW + dx, BH), (dx, BH)]
+        d.polygon(shifted, fill=color)
 
 
 def hills(d: ImageDraw.ImageDraw, base_y: float, height: float,
@@ -99,9 +105,9 @@ def grass_far() -> Image.Image:
         for x, y, w, h in ((30, 40, 65, 22), (155, 28, 80, 25), (280, 52, 60, 20),
                            (75, 70, 55, 17)):
             cloud(d, x, y, w, h, (255, 255, 255, 255))
-        periodic_range(d, 142, 60, (104, 146, 168, 255), 2.6, 0.8)
-        periodic_range(d, 155, 42, (74, 112, 120, 255), 3.4, 2.1)
-        hills(d, 162, 27, (70, 116, 92, 255), 4.2, 1.3)
+        periodic_range(d, 142, 60, (104, 146, 168, 255), 3, 0.8)
+        periodic_range(d, 155, 42, (74, 112, 120, 255), 4, 2.1)
+        hills(d, 162, 27, (70, 116, 92, 255), 5, 1.3)
     return layer(base, draw).convert("RGB")
 
 
@@ -109,11 +115,12 @@ def grass_near() -> Image.Image:
     base = Image.new("RGBA", (BW, BH), (0, 0, 0, 0))
 
     def draw(d: ImageDraw.ImageDraw) -> None:
-        hills(d, 165, 37, (47, 107, 62, 255), 3.1, 0.4)
+        hills(d, 165, 37, (47, 107, 62, 255), 4, 0.4)
         trees(d, 172, (30, 78, 48, 255), 18, 11, 1.0)
         for i in range(22):
             x = i * 16 + (i % 3) * 2
-            d.ellipse([x, 164, x + 22, 176], fill=(38, 92, 55, 255))
+            for dx in (-BW, 0, BW):        # 越界灌木在另一侧补画，平铺时不断开
+                d.ellipse([x + dx, 164, x + 22 + dx, 176], fill=(38, 92, 55, 255))
         d.rectangle([0, 175, BW - 1, BH - 1], fill=(24, 66, 40, 255))
     return layer(base, draw)
 
@@ -127,8 +134,8 @@ def cave_far() -> Image.Image:
                        (x + int(s * 0.7), y + int(s * 1.8)),
                        (x + int(s * 0.2), y + int(s * 1.6))],
                       fill=(116, 86, 170, 255))
-        periodic_range(d, 140, 52, (42, 32, 58, 255), 2.2, 0.6)
-        periodic_range(d, 162, 35, (28, 22, 42, 255), 3.5, 1.7)
+        periodic_range(d, 140, 52, (42, 32, 58, 255), 2, 0.6)
+        periodic_range(d, 162, 35, (28, 22, 42, 255), 4, 1.7)
         d.rectangle([0, 172, BW - 1, BH - 1], fill=(18, 14, 28, 255))
     return layer(base, draw).convert("RGB")
 
@@ -195,8 +202,9 @@ def sky_near() -> Image.Image:
                           fill=(58, 112, 72, 255))
         for _ in range(14):
             bx, by = rng.randrange(BW), rng.randrange(35, 80)
-            d.line([bx, by, bx + 3, by - 2], fill=(80, 100, 130, 255))
-            d.line([bx + 3, by - 2, bx + 6, by], fill=(80, 100, 130, 255))
+            for dx in (-BW, 0, BW):        # 飞鸟同样补左右副本，避免缝上出现断线
+                d.line([bx + dx, by, bx + 3 + dx, by - 2], fill=(80, 100, 130, 255))
+                d.line([bx + 3 + dx, by - 2, bx + 6 + dx, by], fill=(80, 100, 130, 255))
         d.rectangle([0, 176, BW - 1, BH - 1], fill=(250, 253, 255, 255))
     return layer(base, draw)
 
@@ -235,7 +243,9 @@ def castle_near() -> Image.Image:
         d.rectangle([0, 165, BW - 1, BH - 1], fill=(16, 8, 14, 255))
         for i in range(18):
             x = i * 20
-            d.rectangle([x, 155, x + 12, 166], fill=(16, 8, 14, 255))
+            for dx in (-BW, 0, BW):        # 城垛图案按 20px 排布但 350 不是 20 的整数倍，
+                d.rectangle([x + dx, 155, x + 12 + dx, 166],   # 不补副本会在缝上粘成双齿
+                            fill=(16, 8, 14, 255))
         for x in (45, 130, 225, 310):
             for dx in (-BW, 0, BW):
                 d.rectangle([x + dx, 0, x + 3 + dx, 65], fill=(24, 12, 20, 255))

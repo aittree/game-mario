@@ -106,52 +106,72 @@ class Builder:
 
 
 def level_1() -> dict:
+    """1-1 青草平原：按 SMB 1-1 的教学节奏设计（安全起跑 → 顶块 → 首只小怪 →
+    六连块 → 递增水管 → 第一坑 → 龟壳 → 组合 → 终局金字塔）。"""
     b = Builder(200, "grass", 300, 101)
-    for c, w in ((28, 3), (52, 4), (78, 3), (104, 4), (130, 5), (156, 3), (178, 4)):
+    for c, w in ((52, 4), (69, 5), (100, 5), (124, 5), (165, 1)):
         b.pit(c, w)
-    for c, h in ((18, 2), (44, 3), (68, 2), (94, 3), (120, 2), (146, 3), (172, 2)):
+    for c, h in ((33, 2), (40, 3), (47, 3)):
         b.pipe(c, h)
 
-    b.row_blocks(12, 12, "B?BB?")
-    b.row_blocks(13, 11, "BB")
-    b.question(13, 12, "coin")
-    b.question(15, 12, "mushroom")
-    b.question(16, 12, "coin")
-    b.row_blocks(38, 12, "B?B")
-    b.question(39, 12, "coin")
-    b.row_blocks(60, 12, "?B?")
-    b.question(60, 12, "flower")
-    b.row_blocks(61, 11, "B")
-    b.question(62, 12, "coin")
-    b.row_blocks(86, 12, "B?B")
-    b.question(87, 12, "mushroom")
-    b.row_blocks(110, 12, "?B?")
-    b.question(110, 12, "coin")
-    b.question(112, 12, "flower")
-    b.row_blocks(136, 12, "B?B")
-    b.question(137, 12, "mushroom")
-    b.row_blocks(162, 12, "?B?")
-    b.question(162, 12, "coin")
-    b.question(164, 12, "flower")
+    # B～E：首个问号块、六连块（左 ? 是蘑菇）、金币廊
+    b.question(10, 12, "coin")
+    b.row_blocks(18, 12, "?B?B?")
+    b.question(18, 12, "mushroom")
+    b.question(20, 12, "coin")
+    b.question(22, 12, "coin")
+    b.coins(26, 12, 4)
 
-    for c, w in ((28, 3), (52, 4), (78, 3), (104, 4), (130, 5), (156, 3), (178, 4)):
-        b.coin_arc(c, 12, w)
-    b.coins(14, 9, 4)
-    b.coins(40, 9, 3)
-    b.coins(62, 9, 3)
-    b.coins(88, 9, 3)
-    b.coins(112, 9, 3)
-    b.coins(138, 9, 3)
-    b.coins(164, 9, 3)
+    # H：砖块走廊；K：火力奖励
+    b.row_blocks(59, 12, "BBB")
+    b.row_blocks(88, 12, "B?B")
+    b.question(89, 12, "flower")
 
-    for c in (22, 34, 48, 58, 84, 100, 116, 126, 142, 150, 166, 182):
-        b.enemy("patrol_shroom", c)
-    for c in (40, 74, 108, 140, 160, 188):
-        b.enemy("shellbug", c)
-    b.enemy("flitter", 30, 9, amp=60, period=2.4)
-    b.enemy("flitter", 118, 8, amp=70, period=2.0)
-    b.enemy("moving_platform", 56, 10, path=[[56, 10], [62, 10]], speed=60)
-    b.checkpoint(99)
+    # I / M / P：坑上方的金币弧
+    b.coins(70, 12, 3)
+    b.coins(101, 12, 3)
+    b.coins(125, 12, 3)
+
+    # J：阶梯 1/2/3 上行 + 3/2/1 下行
+    for c, top in ((78, 15), (79, 14), (80, 13), (82, 13), (83, 14), (84, 15)):
+        for r in range(top, 16):
+            b.put(c, r, "B")
+
+    # Q：金字塔 1..4 上行，顶上一枚金币
+    for c, top in ((134, 15), (135, 14), (136, 13), (137, 12)):
+        for r in range(top, 16):
+            b.put(c, r, "B")
+    b.coins(137, 11, 1)
+
+    # S：悬空砖块平台 + 上方金币
+    b.row_blocks(152, 13, "BBBBB")
+    b.coins(153, 11, 3)
+
+    # T：终点阶梯：4 级上行 → 1 格缺口 → 4 级下行
+    for c, top in ((161, 15), (162, 14), (163, 13), (164, 12),
+                   (166, 12), (167, 13), (168, 14), (169, 15)):
+        for r in range(top, 16):
+            b.put(c, r, "B")
+
+    # U：终点前金币弧
+    b.coins(178, 13, 5)
+
+    # V：终点助跑阶梯，从顶端起跳够得到旗杆最高点（抓得越高结算分越多）
+    for c, top in ((189, 15), (190, 14), (191, 13), (192, 12)):
+        for r in range(top, 16):
+            b.put(c, r, "B")
+
+    b.enemy("patrol_shroom", 15)
+    b.enemy("patrol_shroom", 38)
+    b.enemy("patrol_shroom", 45)
+    b.enemy("shellbug", 64)
+    b.checkpoint(96)
+    b.enemy("moving_platform", 99, 13, path=[[99, 13], [105, 13]], speed=60)
+    b.enemy("flitter", 111, 9, amp=60, period=2.4)
+    b.enemy("patrol_shroom", 116)
+    b.enemy("shellbug", 119)
+    b.enemy("flitter", 143, 8, amp=70, period=2.0)
+    b.enemy("patrol_shroom", 174)
     b.goal(194)
     return b.build("1-1", "青草平原")
 
