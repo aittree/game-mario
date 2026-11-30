@@ -148,7 +148,12 @@ pyinstaller supertreeio.spec --clean --noconfirm
 
 素材全部由 `tools/` 下的脚本生成，规格、索引、触发时机与替换规则见 [08-素材清单与制作说明](docs/08-素材清单与制作说明.md)。
 
-## 八、说明
+## 八、游戏截图
 
-- 本仓库当前只包含开发文档；源码、素材与 exe 按 04 文档的开发节奏推进。
-- 玩法借鉴平台跳跃类型的通用规则，美术、音频、关卡与名称（中文名「超级树里奥」／英文名 `Super Treeio`）均为原创，不含第三方官方素材；商标与合规说明见 01 §8 与 08 §7。
+<p align="center">
+  <img src="screenshots/start.png" alt="主菜单界面" width="512">
+</p>
+
+<p align="center">
+  <img src="screenshots/play.png" alt="游戏进行中" width="512">
+</p>
